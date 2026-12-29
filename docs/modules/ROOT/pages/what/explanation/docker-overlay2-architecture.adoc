@@ -1,0 +1,25 @@
+= Docker Engine, XFS Overlay2 & Bridge Netfilter Architecture
+:description: How tcharl.ansible_containerization configures br_netfilter, probes XFS ftype=1 for overlay2, installs Docker/Compose, and manages systemd cgroups.
+:keywords: tcharl.ansible_containerization architecture, xfs_info ftype=1 overlay2, daemon.json systemd cgroupdriver, br_netfilter
+
+[.lead]
+`tcharl.ansible_containerization` wraps `geerlingguy.docker` and composes xref:volumes::index.adoc[`tcharl.ansible_volumes`] plus xref:routing::index.adoc[`tcharl.ansible_routing`] (when `standalone_role: true`) to deliver a production-tuned Docker + Compose runtime across `x86_64` and `aarch64` Linux hosts.
+
+image::architecture.svg[tcharl.ansible_containerization runtime architecture]
+
+== Execution Pipeline (`tasks/prerequisites.yml` & `tasks/main.yml`)
+
+1. **Packages & bridge netfilter (`tasks/prerequisites.yml`):**
+   * Installs `cronie-anacron` and `xfsprogs`.
+   * Whenever Docker manages bridge `iptables` (`bridge != 'none'`), loads and persists the `br_netfilter` kernel module and enables `net.ipv4.ip_forward=1`, `net.bridge.bridge-nf-call-iptables=1`, and `net.bridge.bridge-nf-call-ip6tables=1` so container bridge traffic traverses host packet filters deterministically.
+2. **Standalone volume & firewall composition (`tasks/requirements.yml`):**
+   * When `standalone_role: true`, imports `tcharl.ansible_volumes` and `tcharl.ansible_routing` so `/var/lib/docker` and `docker0` (`zone: docker`) are reconciled automatically in standalone Molecule or single-role runs.
+3. **XFS `ftype=1` probe & architecture detection:**
+   * Runs `xfs_info /var/lib/docker | grep -c 'ftype=1'` (`mountedxfs`) to verify d_type support required by `overlay2` on XFS.
+   * Gathers `ansible_architecture` so `geerlingguy.docker` installs the matching `x86_64` or `aarch64` Docker Compose binary (`docker_compose_vers`).
+4. **Daemon configuration & log rotation (`/etc/docker/daemon.json`):**
+   * Configures `native.cgroupdriver=systemd` (matching modern Fedora/EL systemd slice hierarchy) and bounds container stdout logs with `json-file` (`max-size: "100m"`, `max-file: "3"`).
+   * Deploys `files/daemon.json` (explicit `"storage-driver": "overlay2"`) when `/var/lib/docker` is a verified `ftype=1` XFS filesystem, or `files/exec-daemon.json` otherwise so non-XFS test/SBC root filesystems still converge cleanly.
+5. **Ansible SDK & resilience (`python3-docker` & `/etc/cron.hourly/1docker`):**
+   * Installs `python3-docker` so downstream roles (such as `tcharl.reverse_proxy` and `tcharl.ceph`) can drive `community.docker.docker_container` modules natively.
+   * Installs `/etc/cron.hourly/1docker` and verifies `systemctl start docker` with retry backoff (`retries: 4`, `delay: 6`).

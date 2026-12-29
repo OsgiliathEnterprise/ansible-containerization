@@ -1,0 +1,66 @@
+= Provision & Verify the Host Container Runtime
+:page-persona: admin
+:description: How to provision Docker Engine with XFS overlay2, systemd cgroups, bounded log rotation, and bridge netfilter using tcharl.ansible_containerization.
+:keywords: install docker ansible fedora, overlay2 xfs thinpool docker, verify docker cgroup driver systemd, tcharl.ansible_containerization
+
+[.lead]
+This operator guide shows how to configure and apply `tcharl.ansible_containerization` on the bare-metal `containerization` group (`host`) or the Phase-2 `reverse_proxy` group (`rpi3`), and verify `overlay2`, `systemd` cgroups, and bridge netfilter state.
+
+== Prerequisites
+
+* For dedicated thin-pool backing on `host`, `/var/lib/docker` is declared as an XFS volume in `datastore` (see xref:volumes::how/how-to/manage-volumes-and-thinpools-user.adoc[Create & Manage LVM Volumes and Thin Pools]).
+* Edit access to `ansible/inventories/provision-vms/` (or `ansible/inventories/configure-vms/` for `reverse_proxy`).
+
+== Steps
+
+=== 1. Ensure Target Host Belongs to `containerization` (or `reverse_proxy`)
+
+In `ansible/inventories/provision-vms/hosts`, include the host group in `[containerization:children]`:
+
+[source,ini]
+----
+[containerization:children]
+osgiliath
+----
+
+=== 2. (Optional) Customize Daemon or Compose Options in `group_vars`
+
+Override defaults in `group_vars/containerization/vars.yml` (or `group_vars/all/vars.yml`) only if you need custom log limits, registry mirrors, or a pinned Compose version:
+
+[source,yaml]
+----
+docker_compose_vers: v2.20.3
+ansible_containerization_docker_mountpoint: /var/lib/docker
+ansible_containerization_docker_daemon_options:
+  exec-opts:
+    - "native.cgroupdriver=systemd"
+  log-driver: "json-file"
+  log-opts:
+    max-size: "100m"
+    max-file: "3"
+  storage-driver: "overlay2"
+----
+
+=== 3. Apply the Containerization Play
+
+Run the Phase-1 provisioning playbook from `ansible/`:
+
+[source,bash]
+----
+ansible-playbook -i inventories/provision-vms osgiliath-provision.yml --vault-password-file .vault_pass.txt -K
+----
+
+== Verification
+
+On the target host, verify the active Docker service, storage and cgroup drivers, XFS `ftype=1` backing, and `br_netfilter` sysctls:
+
+[source,bash]
+----
+sudo systemctl status docker
+sudo docker info --format 'Driver={{.Driver}} CgroupDriver={{.CgroupDriver}} LoggingDriver={{.LoggingDriver}}'
+sysctl net.ipv4.ip_forward net.bridge.bridge-nf-call-iptables
+----
+
+* `docker` reports `active (running)`.
+* `docker info` outputs `Driver=overlay2 CgroupDriver=systemd LoggingDriver=json-file`.
+* Both `net.ipv4.ip_forward` and `net.bridge.bridge-nf-call-iptables` equal `1`.

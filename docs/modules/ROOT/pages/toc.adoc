@@ -1,0 +1,18 @@
+= Table of Contents — Container Runtime
+:description: Complete Diataxis index for the tcharl.ansible_containerization Antora documentation fragment.
+
+[.lead]
+Browse all documentation articles for `tcharl.ansible_containerization` organized by **Why**, **What**, and **How**.
+
+== Why — Value & Rationale
+
+* **Explanation:** xref:why/explanation/shared-kernel-container-runtime.adoc[Shared-Kernel Containers, Images & Runtime]
+
+== What — Architecture
+
+* **Explanation:** xref:what/explanation/docker-overlay2-architecture.adoc[Docker Engine, XFS Overlay2 & Bridge Netfilter Architecture]
+
+== How — Operations & Reference
+
+* **How-To Guide:** xref:how/how-to/configure-container-runtime-admin.adoc[Provision & Verify the Host Container Runtime]
+* **Reference:** xref:how/reference/role-variables.adoc[Role Variables Reference]

@@ -1,0 +1,1 @@
+**Installs and hardens Docker Engine, `containerd`, Docker Compose, and `python3-docker` on `containerization` and `reverse_proxy` hosts (`tcharl.ansible_containerization`)** at Step `1.7` of bare-metal provisioning — wiring `overlay2` onto `/var/lib/docker` XFS (`ftype=1`), `systemd` cgroups, bounded JSON log rotation, and `br_netfilter` bridge forwarding.

@@ -1,0 +1,21 @@
+= Shared-Kernel Containers, Images & Runtime
+:description: Why Osgiliath runs middleware in shared-kernel Docker/containerd containers backed by LVM thin pools alongside full KVM virtual machines.
+:keywords: containers vs virtual machines, docker containerd runtime, overlay2 xfs thinpool, container registry
+
+[.lead]
+Most middleware workloads do not need the full hardware and kernel isolation of a xref:virtualization::index.adoc[virtual machine] — they can safely share the host Linux kernel via namespaces and cgroups to start in milliseconds with near-zero memory overhead.
+
+== Images, Registries & Containers
+
+Docker provides the standard build-and-run workflow for standalone host and edge services across the platform:
+
+1. **Image definition (`Dockerfile`):** Describes layered filesystem commands and configuration inheritance (analogous to an immutable VM template) producing a portable **container image**.
+2. **Container registry:** Stores and distributes versioned images across environments. Within the wider Osgiliath role ecosystem, the companion `tcharl.ansible_container_registry` role can also stand up a private Docker registry protected with TLS and HTTP Basic authentication when self-hosted image storage is required.
+3. **Runtime execution (`containerd` / Docker Engine):** Pulls images and runs isolated **container** instances on `containerd` (the underlying OCI runtime used by Docker Engine).
+
+== Why `tcharl.ansible_containerization` Completes Phase 1 (`1.7`)
+
+Through `tcharl.ansible_containerization`, Osgiliath installs all kernel prerequisites, backing volumes, and daemon rules needed for reliable host containerization:
+
+* **Phase 1 (`osgiliath-provision.yml` on `containerization`):** Prepares Docker Engine on `host` immediately after `/var/lib/docker` (`docker-thinpool` XFS volume from Step `1.1`) and host firewall zones (Step `1.4`) are active.
+* **Phase 2 (`osgiliath-configure.yml` on `reverse_proxy`):** Reuses the exact same role on the `rpi3` ARM64/x86 edge ingress node so `tcharl.reverse_proxy` can orchestrate `openresty`/`nginx-proxy`, `docker-gen`, `acme-companion`, and per-vhost `alpine/socat` containers via `python3-docker`. See xref:platform::what/explanation/reference-topology-and-roles.adoc[Reference Topology, Inventories & Role Value Map].

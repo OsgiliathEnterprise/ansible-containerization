@@ -1,0 +1,39 @@
+= Container Runtime (`tcharl.ansible_containerization`)
+:description: Docker Engine, containerd, OverlayFS over XFS thin pools, systemd cgroup driver, and bridge netfilter setup across Osgiliath container hosts.
+:keywords: ansible docker overlay2, xfs ftype=1 docker, systemd cgroupdriver, br_netfilter docker, tcharl.ansible_containerization
+
+[.lead]
+include::partial$pitch.adoc[]
+
+== Why — Value & Lifecycle Position
+
+* **Lightweight shared-kernel execution (`1.7`):** Runs containerized host middleware and the Phase-2 edge ingress stack (`nginx-proxy`, `acme-companion`, `socat` on `rpi3`) directly on the host kernel without paying full guest VM overhead.
+* **Runs after storage (`1.1`) and firewall (`1.4`):** Consumes the `/var/lib/docker` XFS thin pool created by xref:volumes::index.adoc[`tcharl.ansible_volumes`] and binds `docker0` cleanly alongside xref:routing::index.adoc[`tcharl.ansible_routing`].
+* Rationale: xref:why/explanation/shared-kernel-container-runtime.adoc[Shared-Kernel Containers, Images & Runtime].
+
+== What — Illustrated Architecture
+
+image::architecture.svg[tcharl.ansible_containerization Docker XFS overlay2 and bridge netfilter pipeline]
+
+`tcharl.ansible_containerization` enriches `geerlingguy.docker` with `br_netfilter` kernel prerequisites, dynamic XFS `ftype=1` validation for `overlay2`, architecture-aware Docker Compose installation, `python3-docker` bindings for Ansible modules, and an hourly service health check. See xref:what/explanation/docker-overlay2-architecture.adoc[Docker Engine, XFS Overlay2 & Bridge Netfilter Architecture].
+
+== How — Quick Usage & Configuration
+
+[source,yaml]
+----
+ansible_containerization_docker_mountpoint: /var/lib/docker
+ansible_containerization_firewall_zone: docker
+ansible_containerization_docker_network_interface: docker0
+ansible_containerization_docker_daemon_options:
+  exec-opts:
+    - "native.cgroupdriver=systemd"
+  log-driver: "json-file"
+  log-opts:
+    max-size: "100m"
+    max-file: "3"
+  storage-driver: "overlay2"
+----
+
+* Step-by-step recipe: xref:how/how-to/configure-container-runtime-admin.adoc[Provision and verify the host container runtime]
+* Variables: xref:how/reference/role-variables.adoc[Role variables reference]
+* Full index: xref:toc.adoc[Fragment Table of Contents]

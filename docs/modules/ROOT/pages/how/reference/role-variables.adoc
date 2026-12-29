@@ -1,0 +1,21 @@
+= Role Variables Reference (`tcharl.ansible_containerization`)
+:description: Default configuration variables for tcharl.ansible_containerization extracted from defaults/main.yml.
+
+[.lead]
+Top-level default variables defined in `ansible/roles/tcharl.ansible_containerization/defaults/main.yml`, forwarded to `geerlingguy.docker` and `/etc/docker/daemon.json`.
+
+// BEGIN AUTO-GENERATED: variables:tcharl.ansible_containerization -- do not edit between markers
+[cols="2,2,3",options="header"]
+|===
+|Variable |Default |Comment
+
+|`ansible_containerization_configuration_folder` |`/etc/docker` |-
+|`ansible_containerization_daemon_configuration_file` |`"{{ ansible_containerization_configuration_folder }}/daemon.json"` |-
+|`ansible_containerization_docker_mountpoint` |`/var/lib/docker` |-
+|`ansible_containerization_firewall_zone` |`docker` |-
+|`ansible_containerization_docker_network_interface` |`docker0` |-
+|`docker_compose_vers` |`v2.20.3` |-
+|`standalone_role` |`True` |-
+|`ansible_containerization_docker_daemon_options` |`exec-opts: - "native.cgroupdriver=systemd" log-driver: "json-file" log-opts: max-size: "100m" max-file: "3"...` |-
+|===
+// END AUTO-GENERATED
