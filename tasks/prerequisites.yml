@@ -1,0 +1,48 @@
+---
+
+- name: Prereq | install prerequisite packages
+  ansible.builtin.package:
+    name:
+      - cronie-anacron
+      - xfsprogs
+    state: present
+  become: true
+
+- name: Prereq | configure bridge netfilter for Docker bridge iptables
+  when:
+    - ansible_containerization_docker_daemon_options.iptables | default(true) | bool
+    - (ansible_containerization_docker_daemon_options.bridge | default('')) != 'none'
+  block:
+    - name: Prereq | activate br_netfilter kernel module
+      community.general.modprobe:
+        name: br_netfilter
+        state: present
+        persistent: present
+      become: true
+
+    - name: Prereq | activate ip_forward sysctl flag
+      ansible.posix.sysctl:
+        name: net.ipv4.ip_forward
+        value: '1'
+        sysctl_set: true
+        state: present
+        reload: true
+      become: true
+
+    - name: Prereq | activate bridge-nf-call-iptables
+      ansible.posix.sysctl:
+        name: net.bridge.bridge-nf-call-iptables
+        value: '1'
+        sysctl_set: true
+        state: present
+        reload: true
+      become: true
+
+    - name: Prereq | activate bridge-nf-call-ip6tables
+      ansible.posix.sysctl:
+        name: net.bridge.bridge-nf-call-ip6tables
+        value: '1'
+        sysctl_set: true
+        state: present
+        reload: true
+      become: true
